@@ -1,3 +1,4 @@
+import { getKashiFestivals } from './kashiFestivals';
 import { calculateVratTithiEvents, SWISS_VRAT_IDS } from './vratTithiRules';
 import { calculateNamedAshtami } from './ashtamiFestivals';
 import { calculateEkadashiEvents } from './ekadashiRules';
@@ -1200,6 +1201,7 @@ export async function refineVratTimes(report, latitude, longitude) {
     console.warn('Swiss festival tithi calculation unavailable', error?.message);
   }
 
+  const kashiFestivals = getKashiFestivals(latitude, longitude);
   const calendar = report.calendar.map(row => {
     const events = row.events.filter(event =>
       !(ekadashiByDate && event.id === 'ekadashi') &&
@@ -1212,6 +1214,9 @@ export async function refineVratTimes(report, latitude, longitude) {
     events.push(...(ekadashiByDate?.get(row.date) || []));
     events.push(...(namedAshtamiByDate.get(row.date) || []));
     events.push(...(swissVratByDate?.get(row.date) || []));
+    for (const festival of kashiFestivals.get(row.date) || []) {
+      if (!events.some(event => event.name === festival.name)) events.push(festival);
+    }
     return { ...row, events, festivals: events.map(event => event.name) };
   });
   const events = calendar.flatMap(row => row.events);
